@@ -1,0 +1,125 @@
+{
+  "info": {
+    "_postman_id": "0d6009b0-6ab2-4976-9e78-f53e5593e6bc",
+    "name": "DEPI Project",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60282847",
+    "_collection_link": "https://go.postman.co/collection/60282847-0d6009b0-6ab2-4976-9e78-f53e5593e6bc?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Open New Sessions",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "disabled": true
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"branch_id\":  9,\r\n    \"customer_id\": 20,\r\n    \"customer_name\": \"Sama Ali\",\r\n    \"table_ids\": [\r\n      27\r\n   ]\r\n   \r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://api.co-workspace.tech/api/sessions",
+          "protocol": "https",
+          "host": [
+            "api",
+            "co-workspace",
+            "tech"
+          ],
+          "path": [
+            "api",
+            "sessions"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List  Sessions",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept-Type",
+            "value": "application/json",
+            "disabled": true
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n    \"status\": \"open\",\r\n    \"per_page\": \"10\",\r\n    \"page\": \"99999\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "https://api.co-workspace.tech/api/sessions?status=open&per_page=15&page=no-valid",
+          "protocol": "https",
+          "host": [
+            "api",
+            "co-workspace",
+            "tech"
+          ],
+          "path": [
+            "api",
+            "sessions"
+          ],
+          "query": [
+            {
+              "key": "status",
+              "value": "open"
+            },
+            {
+              "key": "per_page",
+              "value": "15"
+            },
+            {
+              "key": "page",
+              "value": "no-valid"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

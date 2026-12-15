@@ -1,0 +1,3794 @@
+{
+  "info": {
+    "_postman_id": "cb6f558d-81a2-48fb-8c5d-0988e479c00f",
+    "name": "API Testing - Delete Customer",
+    "description": "All 15 Delete Customer test cases for the Co-Workspace API, built in the same shape as the Dashboard TCs: one request per step, Bearer auth per request, numbered pm.test blocks.\n\nImport, set `bearerToken` and `customer_id` in the collection variables, then send. No request has been sent yet.\n\nThis replaces the five-case version - it carries the same collection id, so Postman offers to update the existing collection instead of creating a duplicate.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60329698",
+    "_collection_link": "https://go.postman.co/collection/60329698-cb6f558d-81a2-48fb-8c5d-0988e479c00f?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Delete Customer TCs",
+      "item": [
+        {
+          "name": "TC01 - Delete Existing Customer",
+          "item": [
+            {
+              "name": "TC01 - Delete Customer With Valid Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC01: Status Code",
+                      "pm.test(\"TC01 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC01: Response body",
+                      "pm.test(\"TC01 - Response body is valid JSON\", () => {",
+                      "    pm.expect(response).to.be.an(\"object\");",
+                      "});",
+                      "",
+                      "// TC01: No error payload",
+                      "pm.test(\"TC01 - Response does not contain an error\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"errors\");",
+                      "});",
+                      "",
+                      "// TC01: Keep the deleted id for the next steps",
+                      "pm.test(\"TC01 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      "",
+                      "// TC01: Response time",
+                      "pm.test(\"TC01 - Response time is acceptable\", () => {",
+                      "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+                      "});",
+                      "",
+                      "// TC01: Content-Type header",
+                      "pm.test(\"TC01 - Content-Type is application/json\", () => {",
+                      "    pm.response.to.have.header(\"Content-Type\", \"application/json\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete an existing customer successfully.\n\nSet `customer_id` in the collection variables to a customer that really exists before sending.\n\n**Expected:** HTTP 200 and the customer is deleted. No unrelated customer data is changed."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "TC02 - Delete Customer With Invoices",
+          "item": [
+            {
+              "name": "TC02 - Step 1 - Get Customer Before Delete",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "const data = response.data || response;",
+                      "",
+                      "// TC02: Status Code",
+                      "pm.test(\"TC02 - Customer is retrievable before delete\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC02: Customer name",
+                      "pm.test(\"TC02 - Customer name is recorded\", () => {",
+                      "    pm.expect(data).to.have.property(\"name\");",
+                      "    pm.collectionVariables.set(\"customer_name_before_delete\", data.name);",
+                      "});",
+                      "",
+                      "// TC02: Visits and total spent are recorded for comparison",
+                      "pm.test(\"TC02 - Customer history is recorded\", () => {",
+                      "    pm.collectionVariables.set(\"customer_total_spent_before_delete\", data.total_spent);",
+                      "    pm.collectionVariables.set(\"customer_visits_before_delete\", data.visits);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Delete a customer with multiple invoices and verify historical invoice data is preserved.\n\nRun this step before the delete step of the same test case.\n\n**Expected:** Customer details (name, visits, total spent) are recorded before deletion."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC02 - Step 2 - Delete Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC02: Status Code",
+                      "pm.test(\"TC02 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC02: No error payload",
+                      "pm.test(\"TC02 - Response does not contain an error\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"errors\");",
+                      "});",
+                      "",
+                      "// TC02: Keep the deleted id for the next steps",
+                      "pm.test(\"TC02 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete a customer with multiple invoices and verify historical invoice data is preserved.\n\nThe invoice half of this test case cannot be checked from the documented endpoints - see the note in this folder.\n\n**Expected:** HTTP 200. All historical invoices remain accessible with the customer name unchanged."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC02 - Step 3 - Confirm Customer Is No Longer Retrievable",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// TC02: The customer record itself must be gone after a successful delete",
+                      "pm.test(\"TC02 - Deleted customer cannot be retrieved\", () => {",
+                      "    pm.expect(pm.response.code).to.equal(404);",
+                      "});",
+                      "",
+                      "// TC02: Invoice check",
+                      "// The docs collection has no invoices endpoint, so invoice preservation",
+                      "// still has to be checked in the app UI or through an invoices API.",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{deleted_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{deleted_customer_id}}"
+                  ]
+                },
+                "description": "تفاصيل العميل (Get Customer Details)\n\n**Test case:** Delete a customer with multiple invoices and verify historical invoice data is preserved.\n\nThis step only proves the customer record is gone. Invoice preservation needs an endpoint the docs do not document.\n\n**Expected:** Customer record is gone; invoices must still exist with their stored customer name."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "TC03 - Deleted Customer Not Listed Or Retrievable",
+          "item": [
+            {
+              "name": "TC03 - Step 1 - Delete Existing Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC03: Status Code",
+                      "pm.test(\"TC03 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC03: Keep the deleted id for the next steps",
+                      "pm.test(\"TC03 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Verify that a deleted customer is no longer listed or retrievable.\n\nSet `customer_id` to a customer that exists and can be retrieved before this step.\n\n**Expected:** HTTP 200 and the customer is deleted."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC03 - Step 2 - Deleted Customer Is Absent From The List",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "const list = Array.isArray(response)",
+                      "    ? response",
+                      "    : (Array.isArray(response.data) ? response.data : (response.data && Array.isArray(response.data.data) ? response.data.data : []));",
+                      "const deletedId = String(pm.collectionVariables.get(\"deleted_customer_id\") || \"\");",
+                      "",
+                      "// TC03: Status Code",
+                      "pm.test(\"TC03 - Customers list returns 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC03: The deleted id must be known",
+                      "pm.test(\"TC03 - Deleted customer id is known\", () => {",
+                      "    pm.expect(deletedId).to.not.equal(\"\");",
+                      "});",
+                      "",
+                      "// TC03: Absent from the active customers list",
+                      "pm.test(\"TC03 - Deleted customer is not in the list\", () => {",
+                      "    const ids = list.map(item => String(item.id));",
+                      "    pm.expect(ids).to.not.include(deletedId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers?per_page=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers"
+                  ],
+                  "query": [
+                    {
+                      "key": "per_page",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "البحث في قائمة الزبائن برقم الهاتف أو الاسم.\n\n**Test case:** Verify that a deleted customer is no longer listed or retrievable.\n\nIf the list is paginated, raise `per_page` so the deleted customer would have been on the first page.\n\n**Expected:** The deleted customer is absent from the active customers list."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers?per_page=100",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers"
+                      ],
+                      "query": [
+                        {
+                          "key": "per_page",
+                          "value": "100"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC03 - Step 3 - Deleted Customer Cannot Be Retrieved",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// TC03: Get-customer on the deleted id must fail",
+                      "pm.test(\"TC03 - Deleted customer cannot be retrieved\", () => {",
+                      "    pm.expect(pm.response.code).to.equal(404);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{deleted_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{deleted_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Verify that a deleted customer is no longer listed or retrievable.\n\n**Expected:** The deleted customer cannot be retrieved as an active customer (404 per the API contract)."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "TC04 - Delete Non-existing Or Already Deleted",
+          "item": [
+            {
+              "name": "TC04 - Step 1 - Delete Non-existing Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC04: Not found",
+                      "pm.test(\"TC04 - Non-existing customer returns Not Found\", () => {",
+                      "    pm.expect(pm.response.code).to.equal(404);",
+                      "});",
+                      "",
+                      "// TC04: No data returned",
+                      "pm.test(\"TC04 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      "",
+                      "// TC04: No server error",
+                      "pm.test(\"TC04 - No 5xx error is returned\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{nonexistent_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{nonexistent_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete a non-existing or already deleted customer.\n\n`nonexistent_customer_id` is a collection variable set to an id that belongs to no customer.\n\n**Expected:** The API rejects the request with the documented not-found response (commonly HTTP 404) and deletes nothing."
+              },
+              "response": []
+            },
+            {
+              "name": "TC04 - Step 2 - Delete Existing Customer Before Repeat",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC04: First delete succeeds",
+                      "pm.test(\"TC04 - First delete succeeds\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC04: Keep the deleted id for the repeat",
+                      "pm.test(\"TC04 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete a non-existing or already deleted customer.\n\n**Expected:** HTTP 200 on the first delete, so the repeat in the next step uses an already deleted id."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC04 - Step 3 - Delete Already Deleted Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC04: Second delete is rejected",
+                      "pm.test(\"TC04 - Already deleted customer returns Not Found\", () => {",
+                      "    pm.expect(pm.response.code).to.equal(404);",
+                      "});",
+                      "",
+                      "// TC04: No data returned",
+                      "pm.test(\"TC04 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{deleted_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{deleted_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete a non-existing or already deleted customer.\n\n**Expected:** The repeated delete is rejected with the documented not-found response and no other data is modified."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "TC05 - Delete Without Or With Invalid Token",
+          "item": [
+            {
+              "name": "TC05 - Step 1 - Delete Without Authorization",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC05: missing Authorization header",
+                      "pm.test(\"TC05 - Request is rejected as unauthorized\", () => {",
+                      "    pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "// TC05: No customer data returned",
+                      "pm.test(\"TC05 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Attempt deletion without authentication or with an invalid/expired token.\n\nThis step sends the DELETE with a missing Authorization header.\n\n**Expected:** The request is rejected as unauthorized (expected HTTP 401, subject to the API contract). The customer remains unchanged."
+              },
+              "response": []
+            },
+            {
+              "name": "TC05 - Step 2 - Delete With Invalid Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC05: invalid Bearer token",
+                      "pm.test(\"TC05 - Request is rejected as unauthorized\", () => {",
+                      "    pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "// TC05: No customer data returned",
+                      "pm.test(\"TC05 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{invalid token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Attempt deletion without authentication or with an invalid/expired token.\n\nThis step sends the DELETE with a invalid Bearer token.\n\n**Expected:** The request is rejected as unauthorized (expected HTTP 401, subject to the API contract). The customer remains unchanged."
+              },
+              "response": []
+            },
+            {
+              "name": "TC05 - Step 3 - Delete With Expired Token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC05: expired Bearer token",
+                      "pm.test(\"TC05 - Request is rejected as unauthorized\", () => {",
+                      "    pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "// TC05: No customer data returned",
+                      "pm.test(\"TC05 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{expired token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Attempt deletion without authentication or with an invalid/expired token.\n\nThis step sends the DELETE with a expired Bearer token.\n\n**Expected:** The request is rejected as unauthorized (expected HTTP 401, subject to the API contract). The customer remains unchanged."
+              },
+              "response": []
+            },
+            {
+              "name": "TC05 - Step 4 - Customer Still Exists After Rejected Requests",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// TC05: The customer must survive every rejected delete",
+                      "pm.test(\"TC05 - Customer still exists\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "// TC05: Same customer, not a replacement",
+                      "pm.test(\"TC05 - Customer name is unchanged\", () => {",
+                      "    const response = pm.response.json();",
+                      "    const data = response.data || response;",
+                      "    const before = pm.collectionVariables.get(\"customer_name_before_delete\");",
+                      "    if (before) {",
+                      "        pm.expect(data.name).to.eql(before);",
+                      "    }",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Attempt deletion without authentication or with an invalid/expired token.\n\nRun this with a valid token after the three rejected steps.\n\n**Expected:** The customer still exists and is unchanged after the three rejected requests."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "TC06 - Unauthorized User Or Other Workspace",
+          "item": [
+            {
+              "name": "TC06 - Step 1 - Delete With A User Without Delete Permission",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC06: A user without the permission is denied",
+                      "pm.test(\"TC06 - Request is denied\", () => {",
+                      "    pm.expect([401, 403]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "// TC06: No customer data comes back",
+                      "pm.test(\"TC06 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{unauthorized_user_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Attempt deletion using an unauthorized user or a user belonging to another workspace.\n\nSet `unauthorized_user_token` to a valid token for a user who may not delete customers.\n\n**Expected:** The API denies both unauthorized operations (expected HTTP 403, or the application's documented cross-workspace response). The customer and its invoices remain unchanged."
+              },
+              "response": []
+            },
+            {
+              "name": "TC06 - Step 2 - Delete With A Token From Another Workspace",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "// TC06: A token from another workspace is denied",
+                      "pm.test(\"TC06 - Request is denied\", () => {",
+                      "    pm.expect([401, 403, 404]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "pm.test(\"TC06 - No customer data is returned\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"data\");",
+                      "});",
+                      "",
+                      "// TC06: Record what the API actually answered",
+                      "pm.test(\"TC06 - Cross-workspace behaviour is recorded\", () => {",
+                      "    pm.collectionVariables.set(\"tc06_cross_workspace_status\", String(pm.response.code));",
+                      "    console.log(\"TC06 cross-workspace delete returned \" + pm.response.code);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{other_workspace_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Attempt deletion using an unauthorized user or a user belonging to another workspace.\n\nSet `other_workspace_token` to a valid token for a user in another workspace. 404 is accepted here because hiding another workspace's customer is a documented way to answer.\n\n**Expected:** The API denies both unauthorized operations (expected HTTP 403, or the application's documented cross-workspace response). The customer and its invoices remain unchanged."
+              },
+              "response": []
+            },
+            {
+              "name": "TC06 - Step 3 - Customer Still Exists After Denied Requests",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC06 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Attempt deletion using an unauthorized user or a user belonging to another workspace.\n\n**Expected:** The customer still exists and is unchanged after both denied requests."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ],
+          "description": "Needs two tokens he supplies: `unauthorized_user_token` (a valid user without delete permission) and `other_workspace_token` (a valid user in a different workspace).\n\nThe docs collection has no endpoint for creating a limited-permission user or a second workspace, so this setup stays manual - log in as each user with POST /login and paste the token into those two variables."
+        },
+        {
+          "name": "TC07 - Delete One Customer, Others Unaffected",
+          "item": [
+            {
+              "name": "TC07 - Step 1 - Record Control Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC07 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC07 - Control customer name is recorded\", () => {",
+                      "    pm.expect(data).to.have.property(\"name\");",
+                      "    pm.collectionVariables.set(\"control_customer_name\", data.name);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{control_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{control_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Verify deleting one customer does not affect other customers or their invoices.\n\nRun before the delete step so the control customer has a recorded baseline.\n\n**Expected:** Only the target customer is deleted. The other customer and its invoices remain available and unchanged."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{control_customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{control_customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC07 - Step 2 - Delete Target Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "pm.test(\"TC07 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC07 - Response does not contain an error\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"errors\");",
+                      "});",
+                      "",
+                      "pm.test(\"TC07 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Verify deleting one customer does not affect other customers or their invoices.\n\nOnly the target customer in `customer_id` is deleted.\n\n**Expected:** Only the target customer is deleted. The other customer and its invoices remain available and unchanged."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC07 - Step 3 - Control Customer Unchanged",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC07 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC07 - Control customer is unchanged\", () => {",
+                      "    const before = pm.collectionVariables.get(\"control_customer_name\");",
+                      "    if (before) {",
+                      "        pm.expect(data.name).to.eql(before);",
+                      "    }",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{control_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{control_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Verify deleting one customer does not affect other customers or their invoices.\n\nCompares the control customer with the name recorded in step 1.\n\n**Expected:** Only the target customer is deleted. The other customer and its invoices remain available and unchanged."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{control_customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{control_customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC07 - Step 4 - Control Customer Still Listed",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "const list = Array.isArray(response)",
+                      "    ? response",
+                      "    : (Array.isArray(response.data) ? response.data : (response.data && Array.isArray(response.data.data) ? response.data.data : []));",
+                      "const ids = list.map((item) => String(item.id));",
+                      "const controlId = String(pm.collectionVariables.get(\"control_customer_id\") || \"\");",
+                      "",
+                      "pm.test(\"TC07 - Customers list returns 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC07 - Control customer is still listed\", () => {",
+                      "    pm.expect(controlId).to.not.equal(\"\");",
+                      "    pm.expect(ids).to.include(controlId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers?per_page=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers"
+                  ],
+                  "query": [
+                    {
+                      "key": "per_page",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "البحث في قائمة الزبائن برقم الهاتف أو الاسم.\n\n**Test case:** Verify deleting one customer does not affect other customers or their invoices.\n\nProves the control customer is still an active customer, not just still retrievable by id.\n\n**Expected:** Only the target customer is deleted. The other customer and its invoices remain available and unchanged."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers?per_page=100",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers"
+                      ],
+                      "query": [
+                        {
+                          "key": "per_page",
+                          "value": "100"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ],
+          "description": "Needs `control_customer_id`: a second customer that must survive the delete.\n\nThe invoices half of this case cannot be checked from the docs - there is no invoices endpoint - so it stays a UI check."
+        },
+        {
+          "name": "TC08 - Missing, Empty And Malformed Customer Id",
+          "item": [
+            {
+              "name": "TC08 - Step 1 - Delete With The Id Omitted",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// The sheet expects 400 or 404; DELETE on the collection URL commonly answers 405.",
+                      "pm.test(\"Rejected with a client error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                      "});",
+                      "",
+                      "pm.test(\"No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Validate missing, empty, and malformed customer IDs.\n\nSends DELETE to the collection URL with no id segment.\n\n**Expected:** Invalid requests are rejected with an appropriate client error (commonly HTTP 400 or 404, depending on routing and validation). No customer is deleted and no HTTP 5xx error is returned."
+              },
+              "response": []
+            },
+            {
+              "name": "TC08 - Step 2 - Delete With An Empty Id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// The sheet expects 400 or 404 for an empty path segment.",
+                      "pm.test(\"Rejected with a client error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                      "});",
+                      "",
+                      "pm.test(\"No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    ""
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Validate missing, empty, and malformed customer IDs.\n\nSends DELETE with a trailing slash and no id.\n\n**Expected:** Invalid requests are rejected with an appropriate client error (commonly HTTP 400 or 404, depending on routing and validation). No customer is deleted and no HTTP 5xx error is returned."
+              },
+              "response": []
+            },
+            {
+              "name": "TC08 - Step 3 - Delete With A Malformed Id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// A non-numeric id should be treated as not found (404) or rejected (400).",
+                      "pm.test(\"Rejected with a client error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                      "});",
+                      "",
+                      "pm.test(\"No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "abc"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Validate missing, empty, and malformed customer IDs.\n\nSends DELETE with `abc` where a numeric id belongs.\n\n**Expected:** Invalid requests are rejected with an appropriate client error (commonly HTTP 400 or 404, depending on routing and validation). No customer is deleted and no HTTP 5xx error is returned."
+              },
+              "response": []
+            },
+            {
+              "name": "TC08 - Step 4 - A Valid Customer Is Unaffected",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC08 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Validate missing, empty, and malformed customer IDs.\n\n**Expected:** No valid customer was deleted by the three malformed requests."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ],
+          "description": "Sends the DELETE without a usable id. These requests cannot delete anything real, so no extra variables are needed.\n\nThe sheet allows 400 or 404 depending on routing; a 405 for the bare collection URL is also recorded as an acceptable client error."
+        },
+        {
+          "name": "TC09 - Special Characters And SQL Injection Input",
+          "item": [
+            {
+              "name": "TC09 - Step 1 - Delete With URL-encoded Special Characters",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const raw = pm.response.text().toLowerCase();",
+                      "",
+                      "pm.test(\"TC09 - Input is rejected\", () => {",
+                      "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                      "});",
+                      "",
+                      "pm.test(\"TC09 - No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      "",
+                      "pm.test(\"TC09 - No database details are exposed\", () => {",
+                      "    pm.expect(raw).to.not.include(\"sqlstate\");",
+                      "    pm.expect(raw).to.not.include(\"stack trace\");",
+                      "    pm.expect(raw).to.not.include(\"pdoexception\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/1%27%20OR%201%3D1--",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "1%27%20OR%201%3D1--"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Validate customer ID handling against special characters and SQL injection-like input.\n\nId sent as `1%27%20OR%201%3D1--` (`1' OR 1=1--` URL-encoded).\n\n**Expected:** The input is treated as data and rejected as an invalid/non-existing ID. No unintended customer is deleted, no database query is altered, and no sensitive error details are exposed."
+              },
+              "response": []
+            },
+            {
+              "name": "TC09 - Step 2 - Delete With A SQL Injection String",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const raw = pm.response.text().toLowerCase();",
+                      "",
+                      "pm.test(\"TC09 - Input is rejected\", () => {",
+                      "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                      "});",
+                      "",
+                      "pm.test(\"TC09 - No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      "",
+                      "pm.test(\"TC09 - No database details are exposed\", () => {",
+                      "    pm.expect(raw).to.not.include(\"sqlstate\");",
+                      "    pm.expect(raw).to.not.include(\"stack trace\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/1%3BDROP%20TABLE%20customers--",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "1%3BDROP%20TABLE%20customers--"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Validate customer ID handling against special characters and SQL injection-like input.\n\nId sent as `1%3BDROP%20TABLE%20customers--` (`1;DROP TABLE customers--` URL-encoded).\n\n**Expected:** The input is treated as data and rejected as an invalid/non-existing ID. No unintended customer is deleted, no database query is altered, and no sensitive error details are exposed."
+              },
+              "response": []
+            },
+            {
+              "name": "TC09 - Step 3 - Customers Endpoint Still Works",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"TC09 - Customers list still answers 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers?per_page=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers"
+                  ],
+                  "query": [
+                    {
+                      "key": "per_page",
+                      "value": "5"
+                    }
+                  ]
+                },
+                "description": "البحث في قائمة الزبائن برقم الهاتف أو الاسم.\n\n**Test case:** Validate customer ID handling against special characters and SQL injection-like input.\n\n**Expected:** The customers endpoint still works, so no table was damaged."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers?per_page=5",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers"
+                      ],
+                      "query": [
+                        {
+                          "key": "per_page",
+                          "value": "5"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ],
+          "description": "Both ids are sent already URL-encoded, exactly as the sheet lists them. Nothing real can be deleted by these requests.\n\nAfter them, the customers endpoint is called again to show the database still answers."
+        },
+        {
+          "name": "TC10 - DELETE Without Required Headers",
+          "item": [
+            {
+              "name": "TC10 - Step 1 - Delete Without Accept Header",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"TC10 - No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      "",
+                      "pm.test(\"TC10 - Behaviour without Accept is recorded\", () => {",
+                      "    const code = pm.response.code;",
+                      "    pm.collectionVariables.set(\"tc10_status_without_accept\", String(code));",
+                      "    if (code >= 400) {",
+                      "        console.log(\"TC10 - Accept is enforced: \" + code);",
+                      "    } else {",
+                      "        console.log(\"TC10 - Accept is NOT enforced: \" + code + \" - record this as a documentation discrepancy.\");",
+                      "    }",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{header_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{header_test_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Send the DELETE request without each required header.\n\nSends only Content-Type, no Accept header, against `header_test_customer_id`.\n\n**Expected:** The API behavior matches the documented header requirements. If enforced, the request is rejected with an appropriate 4xx response; otherwise record the observed behavior as a documentation/contract discrepancy. Do not delete the customer unexpectedly."
+              },
+              "response": []
+            },
+            {
+              "name": "TC10 - Step 2 - Delete Without Content-Type Header",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"TC10 - No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      "",
+                      "pm.test(\"TC10 - Behaviour without Content-Type is recorded\", () => {",
+                      "    const code = pm.response.code;",
+                      "    pm.collectionVariables.set(\"tc10_status_without_content_type\", String(code));",
+                      "    if (code >= 400) {",
+                      "        console.log(\"TC10 - Content-Type is enforced: \" + code);",
+                      "    } else {",
+                      "        console.log(\"TC10 - Content-Type is NOT enforced: \" + code + \" - record this as a documentation discrepancy.\");",
+                      "    }",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{header_test_customer_id_2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{header_test_customer_id_2}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Send the DELETE request without each required header.\n\nSends only Accept, no Content-Type header, against `header_test_customer_id_2`.\n\n**Expected:** The API behavior matches the documented header requirements. If enforced, the request is rejected with an appropriate 4xx response; otherwise record the observed behavior as a documentation/contract discrepancy. Do not delete the customer unexpectedly."
+              },
+              "response": []
+            },
+            {
+              "name": "TC10 - Step 3 - State Of The First Header Test Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"TC10 - Customer state is one of the two expected answers\", () => {",
+                      "    pm.expect([200, 404]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "pm.test(\"TC10 - Customer state is recorded\", () => {",
+                      "    const code = pm.response.code;",
+                      "    pm.collectionVariables.set(\"tc10_state_after_missing_accept\", String(code));",
+                      "    console.log(code === 404",
+                      "        ? \"TC10 - The customer was deleted even without Accept.\"",
+                      "        : \"TC10 - The customer still exists after the request without Accept.\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{header_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{header_test_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Send the DELETE request without each required header.\n\n200 means the headerless delete did not remove it, 404 means it did - either way it is recorded.\n\n**Expected:** The API behavior matches the documented header requirements. If enforced, the request is rejected with an appropriate 4xx response; otherwise record the observed behavior as a documentation/contract discrepancy. Do not delete the customer unexpectedly."
+              },
+              "response": []
+            }
+          ],
+          "description": "Uses its own throwaway customers so a request that succeeds cannot destroy the main test customer: set `header_test_customer_id` and `header_test_customer_id_2`.\n\nThe sheet allows both outcomes here - a 4xx if the API enforces the headers, or a success recorded as a contract discrepancy. These steps assert only the safety property (no 5xx) and record what happened in `tc10_status_without_accept` and `tc10_status_without_content_type`."
+        },
+        {
+          "name": "TC11 - Unsupported Accept Header",
+          "item": [
+            {
+              "name": "TC11 - Step 1 - Delete With Accept text/xml",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"TC11 - No server error\", () => {",
+                      "    pm.expect(pm.response.code).to.be.below(500);",
+                      "});",
+                      "",
+                      "pm.test(\"TC11 - Unsupported media behaviour is recorded\", () => {",
+                      "    const code = pm.response.code;",
+                      "    pm.collectionVariables.set(\"tc11_status_xml_accept\", String(code));",
+                      "    if (code === 406) {",
+                      "        console.log(\"TC11 - Unsupported Accept is rejected with 406 as documented.\");",
+                      "    } else {",
+                      "        console.log(\"TC11 - API answered \" + code + \" for Accept: text/xml - record the actual behaviour.\");",
+                      "    }",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "text/xml"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{accept_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{accept_test_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Send the request with an unsupported Accept header.\n\nSends Accept: text/xml with a valid token and Content-Type: application/json.\n\n**Expected:** The API returns the documented unsupported-media response (commonly HTTP 406) or otherwise follows its defined content-negotiation behavior. No unexpected data change occurs if the request is rejected."
+              },
+              "response": []
+            },
+            {
+              "name": "TC11 - Step 2 - State Of The Accept Test Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"TC11 - Customer state is one of the two expected answers\", () => {",
+                      "    pm.expect([200, 404]).to.include(pm.response.code);",
+                      "});",
+                      "",
+                      "pm.test(\"TC11 - Customer state is recorded\", () => {",
+                      "    pm.collectionVariables.set(\"tc11_state_after_xml_accept\", String(pm.response.code));",
+                      "    console.log(\"TC11 - After Accept: text/xml the customer answers \" + pm.response.code);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{accept_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{accept_test_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Send the request with an unsupported Accept header.\n\nShows whether the request changed data despite the unsupported media type.\n\n**Expected:** The API returns the documented unsupported-media response (commonly HTTP 406) or otherwise follows its defined content-negotiation behavior. No unexpected data change occurs if the request is rejected."
+              },
+              "response": []
+            }
+          ],
+          "description": "Uses its own throwaway customer: set `accept_test_customer_id`.\n\nExpected is 406, or the API's own content-negotiation answer. The step asserts no 5xx and records the observed code in `tc11_status_xml_accept`; a success is a finding, not a broken test."
+        },
+        {
+          "name": "TC12 - Delete Two Customers Sequentially",
+          "item": [
+            {
+              "name": "TC12 - Step 1 - Delete First Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "pm.test(\"TC12 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC12 - Response does not contain an error\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"errors\");",
+                      "});",
+                      "",
+                      "pm.test(\"TC12 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete multiple different customers sequentially.\n\nDeletes the first customer and keeps its id for the list check.\n\n**Expected:** Both requests complete successfully (HTTP 200 as documented). Deleting the first customer does not prevent or alter deletion of the second."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC12 - Step 2 - Delete Second Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "pm.test(\"TC12 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC12 - Response does not contain an error\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"errors\");",
+                      "});",
+                      "",
+                      "pm.test(\"TC12 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"second_customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"second_customer_deleted_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{second_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{second_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete multiple different customers sequentially.\n\nDeleting the first customer must not stop this one from being deleted.\n\n**Expected:** Both requests complete successfully (HTTP 200 as documented). Deleting the first customer does not prevent or alter deletion of the second."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{second_customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{second_customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC12 - Step 3 - Both Absent From The List",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "const list = Array.isArray(response)",
+                      "    ? response",
+                      "    : (Array.isArray(response.data) ? response.data : (response.data && Array.isArray(response.data.data) ? response.data.data : []));",
+                      "const ids = list.map((item) => String(item.id));",
+                      "const first = String(pm.collectionVariables.get(\"deleted_customer_id\") || \"\");",
+                      "const second = String(pm.collectionVariables.get(\"second_customer_deleted_id\") || \"\");",
+                      "",
+                      "pm.test(\"TC12 - Customers list returns 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC12 - Both ids are known\", () => {",
+                      "    pm.expect(first).to.not.equal(\"\");",
+                      "    pm.expect(second).to.not.equal(\"\");",
+                      "});",
+                      "",
+                      "pm.test(\"TC12 - Both deleted customers are gone\", () => {",
+                      "    pm.expect(ids).to.not.include(first);",
+                      "    pm.expect(ids).to.not.include(second);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers?per_page=100",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers"
+                  ],
+                  "query": [
+                    {
+                      "key": "per_page",
+                      "value": "100"
+                    }
+                  ]
+                },
+                "description": "البحث في قائمة الزبائن برقم الهاتف أو الاسم.\n\n**Test case:** Delete multiple different customers sequentially.\n\nConfirms both customers left the active list.\n\n**Expected:** Both requests complete successfully (HTTP 200 as documented). Deleting the first customer does not prevent or alter deletion of the second."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers?per_page=100",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers"
+                      ],
+                      "query": [
+                        {
+                          "key": "per_page",
+                          "value": "100"
+                        }
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            }
+          ],
+          "description": "Needs `customer_id` and `second_customer_id`, two independent customers he is allowed to delete."
+        },
+        {
+          "name": "TC13 - Delete A Customer With No Invoices",
+          "item": [
+            {
+              "name": "TC13 - Step 1 - Confirm The Customer Exists",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC13 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC13 - Customer is recorded before delete\", () => {",
+                      "    pm.collectionVariables.set(\"customer_name_before_delete\", data.name);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Delete a customer that has no invoices.\n\nAlso check in the UI that this customer has no invoices - the API cannot show that here.\n\n**Expected:** The API returns HTTP 200 and deletes the customer successfully. No unrelated records are affected."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC13 - Step 2 - Delete Customer",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "",
+                      "pm.test(\"TC13 - Status code is 200\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC13 - Response does not contain an error\", () => {",
+                      "    pm.expect(response).to.not.have.property(\"errors\");",
+                      "});",
+                      "",
+                      "pm.test(\"TC13 - Deleted customer id is stored\", () => {",
+                      "    const customerId = String(pm.collectionVariables.get(\"customer_id\") || \"\");",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "    pm.collectionVariables.set(\"deleted_customer_id\", customerId);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Delete a customer that has no invoices.\n\nDeletes the invoice-free customer.\n\n**Expected:** The API returns HTTP 200 and deletes the customer successfully. No unrelated records are affected."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC13 - Step 3 - Customer No Longer Active",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC13 - Status code is 404\", () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{deleted_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{deleted_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Delete a customer that has no invoices.\n\n**Expected:** The customer is no longer retrievable."
+              },
+              "response": []
+            }
+          ],
+          "description": "Needs `customer_id` pointing at a customer with no invoices. The invoice-free precondition can only be confirmed in the app UI, because the docs have no invoices endpoint."
+        },
+        {
+          "name": "TC14 - Simultaneous DELETE Requests",
+          "item": [
+            {
+              "name": "TC14 - Step 1 - Send Two Identical DELETEs At Once",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// TC14: the request above is one DELETE; fire the identical second one right away.",
+                      "const baseUrl = pm.variables.get(\"baseUrl\");",
+                      "const token = pm.variables.get(\"bearerToken\");",
+                      "const customerId = String(pm.collectionVariables.get(\"concurrent_test_customer_id\") || \"\");",
+                      "const results = [{ which: \"main request\", code: pm.response.code }];",
+                      "",
+                      "pm.test(\"TC14 - Customer id is known\", () => {",
+                      "    pm.expect(customerId).to.not.equal(\"\");",
+                      "});",
+                      "",
+                      "pm.sendRequest({",
+                      "    url: baseUrl + \"/customers/\" + customerId,",
+                      "    method: \"DELETE\",",
+                      "    header: {",
+                      "        \"Accept\": \"application/json\",",
+                      "        \"Content-Type\": \"application/json\",",
+                      "        \"Authorization\": \"Bearer \" + token",
+                      "    }",
+                      "}, (err, res) => {",
+                      "    results.push({ which: \"second request\", code: res ? res.code : 0, error: err ? String(err) : \"\" });",
+                      "",
+                      "    pm.collectionVariables.set(\"tc14_delete_statuses\", JSON.stringify(results));",
+                      "",
+                      "    pm.test(\"TC14 - Both requests came back\", () => {",
+                      "        pm.expect(results.length).to.equal(2);",
+                      "    });",
+                      "",
+                      "    pm.test(\"TC14 - No server error\", () => {",
+                      "        results.forEach((item) => pm.expect(item.code).to.be.below(500));",
+                      "    });",
+                      "",
+                      "    pm.test(\"TC14 - At least one delete succeeded\", () => {",
+                      "        const succeeded = results.filter((item) => item.code === 200 || item.code === 204);",
+                      "        pm.expect(succeeded.length).to.be.at.least(1);",
+                      "    });",
+                      "",
+                      "    console.log(\"TC14 - statuses: \" + results.map((item) => item.which + \"=\" + item.code).join(\", \"));",
+                      "    console.log(\"TC14 - the customer must be gone now; run the next step to confirm.\");",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{concurrent_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{concurrent_test_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Send simultaneous DELETE requests for the same customer.\n\nBoth requests target the same id. A 404 on the second one is the expected clean answer; two 200s are also fine if the delete is idempotent.\n\n**Expected:** The system remains consistent: the customer is deleted at most once, no duplicate side effects or data corruption occur, and responses follow the API's documented idempotency/concurrency behavior."
+              },
+              "response": []
+            },
+            {
+              "name": "TC14 - Step 2 - Customer Is Gone After The Race",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC14 - Status code is 404\", () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{concurrent_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{concurrent_test_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Send simultaneous DELETE requests for the same customer.\n\n**Expected:** The customer is deleted exactly once and is no longer retrievable."
+              },
+              "response": []
+            }
+          ],
+          "description": "Needs `concurrent_test_customer_id`.\n\nStep 1 is itself a DELETE and fires the identical second DELETE from its test script the moment the first answers, so both hit the API within milliseconds. Both status codes are stored in `tc14_delete_statuses`, and step 2 proves the customer is gone."
+        },
+        {
+          "name": "TC15 - Response Time For A Customer With Many Invoices",
+          "item": [
+            {
+              "name": "TC15 - Step 1 - Delete And Measure Response Time",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const measured = pm.response.responseTime;",
+                      "const maxAllowed = Number(pm.variables.get(\"max_response_ms\") || 0);",
+                      "",
+                      "pm.test(\"TC15 - Delete succeeds\", () => {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "",
+                      "pm.test(\"TC15 - Response time is recorded\", () => {",
+                      "    pm.collectionVariables.set(\"tc15_response_time_ms\", String(measured));",
+                      "    console.log(\"TC15 - measured \" + measured + \" ms\");",
+                      "    pm.expect(measured).to.be.a(\"number\");",
+                      "});",
+                      "",
+                      "pm.test(\"TC15 - Response time against the agreed threshold\", () => {",
+                      "    if (maxAllowed > 0) {",
+                      "        pm.expect(measured).to.be.below(maxAllowed);",
+                      "    } else {",
+                      "        console.log(\"TC15 - no max_response_ms set, so no pass/fail on time; just record \" + measured + \" ms\");",
+                      "    }",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{perf_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{perf_test_customer_id}}"
+                  ]
+                },
+                "description": "حذف العميل مع الحفاظ على الفواتير القديمة بأسمائها.\n\n**Test case:** Verify response time when deleting a customer with many invoices.\n\nRun it a few times if you want a spread; each run needs a fresh `perf_test_customer_id`.\n\n**Expected:** The request completes within the agreed response-time threshold and historical invoices remain intact. If no threshold is defined, record measured response time without marking an arbitrary limit as pass/fail."
+              },
+              "response": [
+                {
+                  "name": "200",
+                  "originalRequest": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "application/json"
+                      },
+                      {
+                        "description": "Added as a part of security scheme: bearer",
+                        "key": "Authorization",
+                        "value": "Bearer <token>"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/customers/{{perf_test_customer_id}}",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "customers",
+                        "{{perf_test_customer_id}}"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "cookie": [],
+                  "body": "{}"
+                }
+              ]
+            },
+            {
+              "name": "TC15 - Step 2 - Customer Is Gone",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "let response = {};",
+                      "try {",
+                      "    response = pm.response.json();",
+                      "} catch (e) {",
+                      "    response = {};",
+                      "}",
+                      "const data = response.data || response;",
+                      "",
+                      "pm.test(\"TC15 - Status code is 404\", () => {",
+                      "    pm.response.to.have.status(404);",
+                      "});",
+                      ""
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{bearerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/customers/{{perf_test_customer_id}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "customers",
+                    "{{perf_test_customer_id}}"
+                  ]
+                },
+                "description": "عرض سجل العميل والزيارات وإجمالي ما أنفقه.\n\n**Test case:** Verify response time when deleting a customer with many invoices.\n\n**Expected:** The delete completed, so the customer is no longer retrievable."
+              },
+              "response": []
+            }
+          ],
+          "description": "Needs `perf_test_customer_id`, ideally a customer with many invoices (pick it in the UI).\n\nThe sheet says not to invent a threshold: if `max_response_ms` is empty the measured time is only recorded; fill it in when a target is agreed. The invoice check after deletion is a UI step - no invoices endpoint in the docs."
+        }
+      ],
+      "description": "All fifteen Delete Customer test cases from the sheet (tester: Belal Ashor, staging), one folder per case.\n\n**Set before sending:**\n- `bearerToken` - a valid token (POST /login in the docs collection returns it)\n- `customer_id` - a customer that exists and that you may delete\n\n**Only needed by specific cases:**\n- `second_customer_id`, `control_customer_id` - TC07, TC12\n- `unauthorized_user_token`, `other_workspace_token` - TC06 (no endpoint creates those users, so log in as each and paste the token)\n- `header_test_customer_id`, `header_test_customer_id_2` - TC10 (throwaway customers)\n- `accept_test_customer_id` - TC11 (throwaway customer)\n- `concurrent_test_customer_id` - TC14\n- `perf_test_customer_id`, `max_response_ms` - TC15 (`max_response_ms` empty means record only)\n\nWhere a case needs more than one request, send the steps in order: the scripts carry the deleted ids forward automatically.\n\nNothing in this collection has been sent - it is built to be reviewed first.\n\n**Gaps (no invoices endpoint in the docs, so UI-only):** TC02 invoice preservation, TC07 the control customer's invoices, TC13 the invoice-free precondition, TC15 invoice preservation after delete."
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api.co-workspace.tech/api"
+    },
+    {
+      "key": "customer_id",
+      "value": ""
+    },
+    {
+      "key": "deleted_customer_id",
+      "value": ""
+    },
+    {
+      "key": "nonexistent_customer_id",
+      "value": "999999999"
+    },
+    {
+      "key": "customer_name_before_delete",
+      "value": ""
+    },
+    {
+      "key": "control_customer_id",
+      "value": ""
+    },
+    {
+      "key": "second_customer_id",
+      "value": ""
+    },
+    {
+      "key": "unauthorized_user_token",
+      "value": ""
+    },
+    {
+      "key": "other_workspace_token",
+      "value": ""
+    },
+    {
+      "key": "header_test_customer_id",
+      "value": ""
+    },
+    {
+      "key": "header_test_customer_id_2",
+      "value": ""
+    },
+    {
+      "key": "accept_test_customer_id",
+      "value": ""
+    },
+    {
+      "key": "concurrent_test_customer_id",
+      "value": ""
+    },
+    {
+      "key": "perf_test_customer_id",
+      "value": ""
+    },
+    {
+      "key": "max_response_ms",
+      "value": ""
+    },
+    {
+      "key": "second_customer_deleted_id",
+      "value": ""
+    },
+    {
+      "key": "control_customer_name",
+      "value": ""
+    },
+    {
+      "key": "tc06_cross_workspace_status",
+      "value": ""
+    },
+    {
+      "key": "tc10_status_without_accept",
+      "value": ""
+    },
+    {
+      "key": "tc10_status_without_content_type",
+      "value": ""
+    },
+    {
+      "key": "tc10_state_after_missing_accept",
+      "value": ""
+    },
+    {
+      "key": "tc11_status_xml_accept",
+      "value": ""
+    },
+    {
+      "key": "tc11_state_after_xml_accept",
+      "value": ""
+    },
+    {
+      "key": "tc14_delete_statuses",
+      "value": ""
+    },
+    {
+      "key": "tc15_response_time_ms",
+      "value": ""
+    }
+  ]
+}

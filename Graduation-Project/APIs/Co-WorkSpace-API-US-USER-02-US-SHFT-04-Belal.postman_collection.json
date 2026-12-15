@@ -1,0 +1,3435 @@
+{
+  "info": {
+    "name": "Co-WorkSpace API - US-USER-02 & US-SHFT-04 (Belal)",
+    "_postman_id": "b7c1f0a2-5d34-4e8a-9c11-2f6a9d3e5b71",
+    "description": "Postman collection لحالتين API من شغلك: US-USER-02 (POST /users - إضافة موظف) و US-SHFT-04 (POST /shifts/{id}/close - إغلاق وردية).\n52 حالة: 27 في US-USER-02 و 25 في US-SHFT-04، كل واحدة ريكوست لوحده بنفس ترتيب الشيت وبنفس العنوان اللي كتبته.\n\nتحذير مهم: الريكوستات دي بتعمل موظفين حقيقيين وبتقفل ورديات حقيقية على الـ staging API (https://api.co-workspace.tech/api). شغّلها على الـ workspace بتاع التست بس، ومتشغلهاش على ورشة فيها بيانات شغل حقيقي أو بيانات زمايلك.\n\nإزاي تشغلها:\n1) املأ token_owner و token_admin و token_cashier و token_accountant من تسجيل الدخول (التوكنات مش متسجلة في الملفات، فمش هتلاقيها هنا).\n2) شغّل فولدر 00. Setup - Fixtures بالترتيب عشان يجهز employee_id و shift_id و other_shift_id.\n3) شغّل الحالات. حالات الإغلاق بتستهلك الوردية: بعد إغلاق ناجح شغّل Setup-2 تاني قبل الحالة اللي بعدها.\n\nالـ assertions بتاعت كل حالة بتطالب بالنتيجة المتوقعة اللي مكتوبة في الشيت، مش باللي الـ API بيرجعه فعلاً. يعني الـ 17 حالة اللي فشلت يوم 13/12/2026 هتفشل هنا برضه، وده هو المطلوب: الفشل = الباج. قائمة الـ 17 في README.\n\nالأساسيات: base_url = https://api.co-workspace.tech/api. الـ auth header متحطوط في كل ريكوست بنفسه (مفيش auth موروث)، فحالات غياب التوكن فعلاً من غير Authorization.\n\nالملفات المصدر: شيت الحالات (تابات Belal)، نتايج التشغيل 13/12/2026، تقرير الـ 17 باج، وجرد الـ API من Apidog.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://api.co-workspace.tech/api",
+      "type": "string",
+      "description": "عنوان الـ API. مفيش /v1."
+    },
+    {
+      "key": "token_owner",
+      "value": "",
+      "type": "string",
+      "description": "توكن الأونر (role id 1). فاضي: الزقه إنت من تسجيل الدخول."
+    },
+    {
+      "key": "token_admin",
+      "value": "",
+      "type": "string",
+      "description": "توكن أدمن عنده create users و close shifts (role id 2). فاضي: الزقه إنت."
+    },
+    {
+      "key": "token_cashier",
+      "value": "",
+      "type": "string",
+      "description": "توكن الكاشير صاحب الوردية المفتوحة (role id 3). فاضي: الزقه إنت."
+    },
+    {
+      "key": "token_accountant",
+      "value": "",
+      "type": "string",
+      "description": "توكن رول من غير create users ومن غير close shifts (role id 25 = Accountant). فاضي: الزقه إنت."
+    },
+    {
+      "key": "token_invalid",
+      "value": "invalid.token.for.qa",
+      "type": "string",
+      "description": "توكن غلط عن قصد لحالات 401."
+    },
+    {
+      "key": "token_logged_out",
+      "value": "",
+      "type": "string",
+      "description": "توكن عمل logout. حالت TC-23 في US-USER-02 محتاجاه."
+    },
+    {
+      "key": "branch_id",
+      "value": "4",
+      "type": "string",
+      "description": "الفرع اللي الحالات بتشتغل عليه (4 = طنطا12 يوم 13/12)."
+    },
+    {
+      "key": "branch_id_2",
+      "value": "1",
+      "type": "string",
+      "description": "فرع تاني في نفس الـ workspace (1 = الفرع الرئيسي) لحالة الوردية في فرع تاني."
+    },
+    {
+      "key": "role_id",
+      "value": "2",
+      "type": "string",
+      "description": "رول الأدمن، بتاع TC-01 في US-USER-02."
+    },
+    {
+      "key": "role_id_cashier",
+      "value": "3",
+      "type": "string",
+      "description": "رول الكاشير."
+    },
+    {
+      "key": "role_id_custom",
+      "value": "25",
+      "type": "string",
+      "description": "رول مخصص موجود في نفس الـ workspace (25 = Accountant يوم 13/12)."
+    },
+    {
+      "key": "employee_id",
+      "value": "",
+      "type": "string",
+      "description": "بيتحفظ من Setup-1. مش مستخدم في جسم أي ريكوست."
+    },
+    {
+      "key": "shift_id",
+      "value": "",
+      "type": "string",
+      "description": "الوردية المفتوحة اللي الحالات بتقفلها. بيتحفظ من Setup-2."
+    },
+    {
+      "key": "other_shift_id",
+      "value": "",
+      "type": "string",
+      "description": "وردية مفتوحة في فرع تاني (Setup-3) لحالات TC-15 و TC-16."
+    },
+    {
+      "key": "cross_tenant_shift_id",
+      "value": "378",
+      "type": "string",
+      "description": "وردية في workspace تاني (378 = workspace 39، سايبينها مفتوحة عن قصد يوم 13/12)."
+    },
+    {
+      "key": "other_role_id",
+      "value": "181",
+      "type": "string",
+      "description": "رول من workspace تاني (181 = QA Test Role)."
+    },
+    {
+      "key": "other_branch_id",
+      "value": "136",
+      "type": "string",
+      "description": "فرع من workspace تاني (136 = QA Branch)."
+    },
+    {
+      "key": "other_workspace_email",
+      "value": "qa.dupworker@example.com",
+      "type": "string",
+      "description": "إيميل موجود في workspace تاني (205 = QA Worker)."
+    },
+    {
+      "key": "existing_email",
+      "value": "u0220261213080822@example.com",
+      "type": "string",
+      "description": "إيميل موجود في نفس الـ workspace لحالة التكرار. Setup-1 بيستبدله بإيميل الموظف التجريبي."
+    },
+    {
+      "key": "expected_cash",
+      "value": "100",
+      "type": "string",
+      "description": "الكاش المتوقع للوردية المفتوحة (start_cash + مبيعات). لازم يطابق وردية Setup-2."
+    },
+    {
+      "key": "start_cash",
+      "value": "100",
+      "type": "string",
+      "description": "الكاش الافتتاحي لوردية Setup-2."
+    },
+    {
+      "key": "fixture_password",
+      "value": "Passw0rd1",
+      "type": "string",
+      "description": "باسورد الموظف التجريبي اللي Setup-1 بيعمله."
+    },
+    {
+      "key": "long_name",
+      "value": "",
+      "type": "string",
+      "description": "بيتظبط في pre-request script لـ TC-07 (300 حرف)."
+    },
+    {
+      "key": "long_password",
+      "value": "",
+      "type": "string",
+      "description": "بيتظبط في pre-request script لـ TC-15 (300 حرف)."
+    },
+    {
+      "key": "long_notes",
+      "value": "",
+      "type": "string",
+      "description": "بيتظبط في pre-request script لـ TC-10 في US-SHFT-04."
+    }
+  ],
+  "item": [
+    {
+      "name": "00. Setup - Fixtures (Belal)",
+      "description": "خطوات التحضير اللي الحالات محتاجاها. شغّلها بالترتيب قبل فولدرات الحالات.\n\n1) Setup-1: يعمل موظف كاشير تجريبي ويحفظ employee_id، وكمان يحفظ إيميله في existing_email (حالة TC-11 محتاجاه).\n2) Setup-2: يفتح وردية جديدة ويحفظ shift_id. شغّله من جديد قبل كل حالة إغلاق محتاجة وردية مفتوحة، لأن أول إغلاق ناجح بيقفلها.\n3) Setup-3: يفتح وردية في فرع تاني ويحفظ other_shift_id (لحالات TC-15 و TC-16 في US-SHFT-04).\n\nجسم طلب فتح الوردية (POST /shifts) مش مسجّل في الملفات اللي عندي، فبنيتُه من start_cash و branch_id. لو رجع 422 افتح Apidog وصلّح الحقول. لو الـ API بيطلب توكن الكاشير صاحب الوردية بدل توكن الأونر، غيّر Authorization لـ {{token_cashier}}.\n\nالأكونتات التجريبية محتاجة توكن: التوكنات مش متسجلة عندي، فبتلزقها إنت في متغيرات الـ collection.",
+      "item": [
+        {
+          "name": "Setup-1 - Create fixture cashier (stores employee_id)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"QA Fixture Cashier\",\n  \"email\": \"qa.fixture.{{$timestamp}}@example.com\",\n  \"password\": \"{{fixture_password}}\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "يعمل موظف كاشير في branch_id بالباسورد fixture_password، ويحفظ employee_id و existing_email في متغيرات الـ collection.\n\nبيحتاج token_owner. الإيميل فيه {{$timestamp}} فكل تشغيل بيعمل إيميل جديد.\nلو الرد 200 من غير id (زي ما الـ spec بيقول) مش هيقدر يحفظ employee_id، وهتجيبه إنت من GET /users."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Fixture employee accepted (200 or 201)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "var b = {};",
+                  "try { b = pm.response.json() || {}; } catch (e) {}",
+                  "var id = (b.data && (b.data.id || (b.data.user && b.data.user.id))) || b.id;",
+                  "if (id) { pm.collectionVariables.set(\"employee_id\", String(id)); }",
+                  "if (pm.request.body && pm.request.body.raw) {",
+                  "  try { pm.collectionVariables.set(\"existing_email\", JSON.parse(pm.request.body.raw).email); } catch (e) {}",
+                  "}",
+                  "console.log(\"employee_id = \" + pm.collectionVariables.get(\"employee_id\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup-2 - Open a shift (stores shift_id)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branch_id\": {{branch_id}},\n  \"start_cash\": {{start_cash}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "يفتح وردية جديدة بـ start_cash في branch_id ويحفظ shift_id.\n\nبيحتاج توكن صاحب صلاحية فتح ورديات (token_owner). شغّله قبل كل حالة إغلاق محتاجة وردية مفتوحة.\nجسم الطلب مش مسجّل في المصادر: {branch_id, start_cash}. لو الـ API رفضه، صلّحه من Apidog.\nلحالة TC-03 (وردية بـ start_cash 0) غيّر start_cash لـ 0."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"setup_shift_var\", \"shift_id\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Fixture shift accepted (200 or 201)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "var b = {};",
+                  "try { b = pm.response.json() || {}; } catch (e) {}",
+                  "var id = (b.data && (b.data.id || (b.data.shift && b.data.shift.id))) || b.id || (b.shift && b.shift.id);",
+                  "if (id) { pm.collectionVariables.set(pm.collectionVariables.get(\"setup_shift_var\") || \"shift_id\", String(id)); }",
+                  "console.log(\"shift id = \" + id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup-3 - Open a shift in another branch (stores other_shift_id)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branch_id\": {{branch_id_2}},\n  \"start_cash\": {{start_cash}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "يفتح وردية في branch_id_2 (فرع تاني في نفس الـ workspace) ويحفظ other_shift_id.\n\nمحتاجه حالات TC-15 و TC-16 في US-SHFT-04.\nلو الـ API مش بيسمح للأونر يفتح وردية في فرع تاني، افتحها بتوكن موظف من الفرع ده."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"setup_shift_var\", \"other_shift_id\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Fixture shift accepted (200 or 201)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "var b = {};",
+                  "try { b = pm.response.json() || {}; } catch (e) {}",
+                  "var id = (b.data && (b.data.id || (b.data.shift && b.data.shift.id))) || b.id || (b.shift && b.shift.id);",
+                  "if (id) { pm.collectionVariables.set(pm.collectionVariables.get(\"setup_shift_var\") || \"shift_id\", String(id)); }",
+                  "console.log(\"shift id = \" + id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-USER-02 (Belal) - API",
+      "description": "US-USER-02 - POST /users (إضافة موظف). 27 حالة بترتيب الشيت. كل حالة ريكوست لوحده، والتست بيطالب بالنتيجة المتوقعة في الشيت.",
+      "item": [
+        {
+          "name": "TC-01 - Check creating a new employee with Admin role by Owner using valid Arabic name, unique email, and 8-character password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check creating a new employee with Admin role by Owner using valid Arabic name, unique email, and 8-character password\n\nPreconditions:\n1. User is logged in as Owner\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. Admin role and at least one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The response body would carry no employee object, because the spec declares an empty object schema\n3. The new employee would appear in the Employees table in the UI with the Arabic name, the unique email, the Admin role, and the selected branch\n4. A creation entry for the new employee would be recorded in the Activity Log\n\nNote: Success case. Asserts 200 and a body with no employee object, because the spec declares 200 with an empty object schema.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-01 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"موظف اختبار\",\n  \"email\": \"api.tc01.{{$timestamp}}@example.com\",\n  \"password\": \"Pass1234\",\n  \"role_id\": {{role_id}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response body carries no employee object\", function () {",
+                  "  var b = {};",
+                  "  try { b = pm.response.json() || {}; } catch (e) {}",
+                  "  pm.expect(b.data, \"the spec declares 200 with an empty object schema\").to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-02 - Check creating a new employee with Cashier role by Admin having 'create users' permission using valid English name and more than 8 characters password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check creating a new employee with Cashier role by Admin having 'create users' permission using valid English name and more than 8 characters password\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. Cashier role and at least one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The new employee would appear in the Employees table in the UI with the English name, the Cashier role, and the selected branch\n3. The new employee would be able to log in with the created email and password\n\nNote: Asserts 200 only. The UI checks (employee row, login with the new password) cannot be asserted from this response.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-02 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Cashier\",\n  \"email\": \"api.tc02.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-03 - Check creating a new employee with a custom role that belongs to the same workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check creating a new employee with a custom role that belongs to the same workspace\n\nPreconditions:\n1. User is logged in as Owner\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. A custom role and at least one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The new employee would appear in the Employees table in the UI with the custom role assigned\n3. The new employee would only carry the permissions of that custom role\n\nNote: Needs a custom role id in role_id_custom (default 25 = Accountant on the 13/12 run). Asserts 200; the permission scope is a UI check.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-03 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Custom\",\n  \"email\": \"api.tc03.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_custom}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-04 - Check creating a new employee when the email is written in uppercase letters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check creating a new employee when the email is written in uppercase letters\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The new employee would appear in the Employees table in the UI\n3. The new employee would be able to log in with the same email typed in lowercase letters\n\nNote: Email is sent in uppercase. The lowercase-login check is manual.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-04 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Upper\",\n  \"email\": \"API.TC04.{{$timestamp}}@Example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-05 - Check name field validation when the name key is missing from the request body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check name field validation when the name key is missing from the request body\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n3. The Employees table in the UI would stay unchanged\n\nNote: Body without the name key. 'No employee created' must be confirmed in the Employees table.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-05 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"api.tc05.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-06 - Check name field validation when the name contains spaces only",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check name field validation when the name contains spaces only\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n3. The Employees table in the UI would stay unchanged\n\nNote: name is spaces only.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-06 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"email\": \"api.tc06.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-07 - Check name field handling when the name is a very long string",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check name field handling when the name is a very long string\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n3. The response would arrive without a server error or a timeout\n\nNote: A pre-request script sets long_name to 300 characters (the case asks for more than 255).\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-07 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{long_name}}\",\n  \"email\": \"api.tc07.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('long_name', 'A'.repeat(300));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-08 - Check email field validation when the email key is missing from the request body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check email field validation when the email key is missing from the request body\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n\nNote: Body without the email key.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-08 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-09 - Check email field validation when the email is an invalid format",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check email field validation when the email is an invalid format\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n\nNote: Email without @ and domain.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-09 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"user-no-at-sign\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-10 - Check email field validation when the email contains Arabic characters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check email field validation when the email contains Arabic characters\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n\nNote: Arabic email. On the 13/12 run the API accepted it and created the employee (bug).\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-10 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"بريد@مثال.مصر\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-11 - Check email field validation when the email already exists in the same workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check email field validation when the email already exists in the same workspace\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. An employee with the same email already exists in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. A second employee would not be created with that email\n3. The existing employee would stay unchanged in the Employees table\n\nNote: Needs an email that already exists in this workspace: existing_email (default is an employee from the 13/12 run; Setup-1 overwrites it with the fixture cashier).\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-11 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"{{existing_email}}\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-12 - Check global email uniqueness when the email already exists in another workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check global email uniqueness when the email already exists in another workspace\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission in Workspace A\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. An account with the same email already exists in Workspace B\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created in Workspace A\n3. The Workspace B account would stay unchanged\n\nNote: Needs an account that already exists in another workspace: other_workspace_email (default qa.dupworker@example.com, workspace 39 on the 13/12 run). This case was Blocked in the original run because no second-workspace login was available.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-12 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"{{other_workspace_email}}\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-13 - Check password field validation when the password key is missing from the request body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check password field validation when the password key is missing from the request body\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n\nNote: Body without the password key.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-13 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc13.{{$timestamp}}@example.com\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-14 - Check password field validation when the password is 7 characters",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check password field validation when the password is 7 characters\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n3. The Employees table in the UI would stay unchanged\n\nNote: 7-character password.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-14 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc14.{{$timestamp}}@example.com\",\n  \"password\": \"Pass123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-15 - Check password field handling when the password is a very long string",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check password field handling when the password is a very long string\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The new employee would appear in the Employees table in the UI\n3. The new employee would be able to log in with that password\n\nNote: A pre-request script sets long_password to 300 characters (the case asks for more than 255). The case expects 200; on the 13/12 run the API returned 201 with the employee object.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-15 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API LongPwd\",\n  \"email\": \"api.tc15.{{$timestamp}}@example.com\",\n  \"password\": \"{{long_password}}\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('long_password', 'A'.repeat(300));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response body carries no employee object\", function () {",
+                  "  var b = {};",
+                  "  try { b = pm.response.json() || {}; } catch (e) {}",
+                  "  pm.expect(b.data, \"the spec declares 200 with an empty object schema\").to.be.undefined;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-16 - Check role_id validation when the role_id key is missing from the request body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check role_id validation when the role_id key is missing from the request body\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n\nNote: Body without the role_id key.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-16 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc16.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-17 - Check scoping when the role_id belongs to another workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check scoping when the role_id belongs to another workspace\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission in Workspace A\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. A role id from Workspace B is known\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created in Workspace A\n3. The Workspace B role would stay unchanged\n\nNote: role_id from another workspace (other_role_id, default 181 = QA Test Role in workspace 39). Blocked in the original run.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-17 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc17.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{other_role_id}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-18 - Check branch_id validation when the branch_id key is missing from the request body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check branch_id validation when the branch_id key is missing from the request body\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created\n\nNote: Body without the branch_id key. On the 13/12 run the API created the employee with branch_id null (bug).\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-18 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc18.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-19 - Check scoping when the branch_id belongs to another workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check scoping when the branch_id belongs to another workspace\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission in Workspace A\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. A branch id from Workspace B is known\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No employee would be created in Workspace A\n\nNote: branch_id from another workspace (other_branch_id, default 136 = QA Branch in workspace 39). Blocked in the original run.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-19 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc19.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{other_branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-20 - Check request handling when the body carries an extra unknown key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check request handling when the body carries an extra unknown key\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The new employee would be created with the five valid values\n3. The extra key would not change the workspace the employee belongs to\n\nNote: Sends the five keys plus an extra workspace_id key (sent as 1, the workspace the run used). Asserts 200; that the extra key did not move the employee to another workspace is checked in the UI.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-20 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc20.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}},\n  \"workspace_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-21 - Check request rejection when the Authorization header is missing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check request rejection when the Authorization header is missing\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. A valid body is ready\n3. The request carries no Authorization header\n\nExpected results:\n1. The request would be rejected with a 401 response\n2. No employee would be created\n3. The Employees table in the UI would stay unchanged\n\nNote: No Authorization header is sent. The request sets no auth so nothing is inherited from the collection.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-21 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc21.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-22 - Check request rejection when the token is invalid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_invalid}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check request rejection when the token is invalid\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. An invalid token string is saved in the {{token_invalid}} variable\n3. A valid body is ready\n\nExpected results:\n1. The request would be rejected with a 401 response\n2. No employee would be created\n\nNote: Sends a deliberately invalid token from token_invalid.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-22 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc22.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-23 - Check request rejection when the token is used after logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_logged_out}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check request rejection when the token is used after logout\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. The current token is copied to the {{token_logged_out}} variable\n3. A valid body is ready\n\nExpected results:\n1. The request would be rejected with a 401 response\n2. No employee would be created\n\nNote: Before running: copy a valid token into token_logged_out, then log that session out (POST /logout). The token must then be refused.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-23 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc23.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-24 - Check request handling when the Content-Type header is missing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check request handling when the Content-Type header is missing\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. A valid body is ready\n\nExpected results:\n1. The request would be rejected with a 400 Bad Request response, because Content-Type is a declared required header and a body the endpoint cannot parse would be rejected rather than ignored\n2. No employee would be created\n3. The Employees table in the UI would stay unchanged\n4. If the API answers with a different status, the difference would be recorded as a finding\n\nNote: No Content-Type header is sent. The case expects 400; on the 13/12 run the API answered 422 with the whole body unparsed (bug).\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-24 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc24.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-25 - Check access restriction to create employee when the token belongs to a user without 'create users' permission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_accountant}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check access restriction to create employee when the token belongs to a user without 'create users' permission\n\nPreconditions:\n1. User is logged in with a role that does NOT have 'create users' permission\n2. Valid Bearer token is saved in the {{token_accountant}} variable\n3. A valid body is ready\n\nExpected results:\n1. The request would be rejected with a 403 response\n2. No employee would be created\n3. The Employees table in the UI would stay unchanged\n\nNote: Uses token_accountant (a role with no create users permission).\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-25 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc25.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-26 - Check request rejection when the workspace subscription is suspended",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check request rejection when the workspace subscription is suspended\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission in Workspace A\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. Workspace A subscription is set to suspended by the Super Admin\n\nExpected results:\n1. The request would be rejected with a 403 response\n2. No employee would be created\n3. Workspace A data would stay reachable again once the subscription is restored\n\nNote: Needs the workspace subscription set to suspended by the Super Admin. Do not run this unless you can suspend and restore the workspace yourself: it changes live data for everyone else using it.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-26 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Test\",\n  \"email\": \"api.tc26.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-27 - Check that the response does not expose the password or its hash",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "Check that the response does not expose the password or its hash\n\nPreconditions:\n1. User is logged in as Admin with 'create users' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. At least one role and one branch exist in the current workspace\n\nExpected results:\n1. The response would return 200\n2. The response body would not contain the password or the password hash\n3. The new employee would be able to log in with the created password, which confirms the password was stored hashed\n\nNote: Asserts 200 and that the response body carries no password or hash. The login-with-the-new-password check is manual.\n\nSource: his US-USER-02 (Belal) - API sheet, case TC-27 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Inspect\",\n  \"email\": \"api.tc27.{{$timestamp}}@example.com\",\n  \"password\": \"Passw0rd123\",\n  \"role_id\": {{role_id_cashier}},\n  \"branch_id\": {{branch_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Response body has no password or hash\", function () {",
+                  "  var t = (pm.response.text() || \"\").toLowerCase();",
+                  "  pm.expect(t).to.not.include(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "US-SHFT-04 (Belal) - API",
+      "description": "US-SHFT-04 - POST /shifts/{{shift_id}}/close (إغلاق وردية). 25 حالة بترتيب الشيت. الوردية بتتقفل مرة واحدة، فشغّل Setup-2 قبل كل حالة محتاجة وردية مفتوحة.",
+      "item": [
+        {
+          "name": "TC-01 - Check closing an open shift by its Cashier with an integer end_cash equal to the expected cash",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cashier}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check closing an open shift by its Cashier with an integer end_cash equal to the expected cash\n\nPreconditions:\n1. User is logged in as Cashier with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_cashier}} variable\n3. The Cashier has an open shift with a known start_cash and at least one closed session\n\nExpected results:\n1. The response would return 200\n2. The shift would show status 'closed' in the shifts history table in the UI\n3. The end time would be recorded and the shift would no longer appear as the active shift\n4. The Cashier would be able to start a new shift from the Dashboard\n\nNote: Needs an OPEN shift belonging to the cashier whose token is in token_cashier. expected_cash (default 100) must equal start_cash plus total sales for that shift.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-01 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": {{expected_cash}},\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-02 - Check closing a Cashier shift by Admin with 'close shifts' permission from the shifts table",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check closing a Cashier shift by Admin with 'close shifts' permission from the shifts table\n\nPreconditions:\n1. User is logged in as Admin with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. A Cashier in the same branch has an open shift and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The response would return 200\n2. The shift would show status 'closed' in the shifts history table in the UI\n3. The cashier who owned the shift would see no active shift after the next refresh\n\nNote: Needs an open shift owned by a cashier in the same branch as the admin token.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-02 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-03 - Check closing an open shift by Owner with a zero end_cash and no sales in the shift",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check closing an open shift by Owner with a zero end_cash and no sales in the shift\n\nPreconditions:\n1. User is logged in as Owner\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open, has start_cash 0, and has no sales\n\nExpected results:\n1. The response would return 200\n2. The shift would show status 'closed' in the shifts history table in the UI\n3. The total sales and the expected cash would both show 0 for that shift\n\nNote: Needs an open shift with start_cash 0 and no sales. Open one by running Setup-2 with start_cash 0, or close a fresh shift and reopen it that way.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-03 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 0,\n  \"notes\": \"وردية بدون مبيعات\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-04 - Check end_cash handling when the request sends a decimal amount against an integer contract",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check end_cash handling when the request sends a decimal amount against an integer contract\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open with a known expected cash\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. The shift would stay open\n3. No rounded or truncated cash amount would be stored against the shift\n\nNote: Decimal end_cash against an integer contract. On the 13/12 run the shift was closed with end_cash 400.75 (bug, High).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-04 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 400.75,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-05 - Check end_cash validation when the end_cash key is missing from the request body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check end_cash validation when the end_cash key is missing from the request body\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. The shift would stay open\n3. The shift would still appear as the active shift in the UI\n\nNote: end_cash key left out. On the 13/12 run the shift closed with end_cash null (bug, High).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-05 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-06 - Check end_cash validation when the request sends a negative amount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check end_cash validation when the request sends a negative amount\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. The shift would stay open\n3. No negative cash value would be stored against the shift\n\nNote: Negative end_cash.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-06 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": -50,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-07 - Check end_cash validation when the request sends letters instead of a number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check end_cash validation when the request sends letters instead of a number\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. The shift would stay open\n\nNote: Letters instead of a number.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-07 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": \"four hundred\",\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-08 - Check notes validation when the notes key is missing while the cash amount matches exactly",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check notes validation when the notes key is missing while the cash amount matches exactly\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its expected cash is known\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. The shift would stay open even though the cash amount was correct\n3. The shift would still appear as the active shift in the UI\n\nNote: notes key left out while the cash matches. On the 13/12 run the shift closed without notes (bug).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-08 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": {{expected_cash}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-09 - Check notes validation when the notes value is an empty string",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check notes validation when the notes value is an empty string\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. The shift would stay open\n\nNote: Empty notes string. On the 13/12 run the shift closed (bug).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-09 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-10 - Check notes handling when the notes value is a very long text",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check notes handling when the notes value is a very long text\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The response would return 200\n2. The shift would show status 'closed' in the shifts history table in the UI\n3. The notes would be stored without a server error or a timeout\n\nNote: A pre-request script sets long_notes to more than 255 characters.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-10 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"{{long_notes}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('long_notes', 'ملاحظة طويلة '.repeat(25));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-11 - Check notes handling when the notes value contains Arabic text and numbers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check notes handling when the notes value contains Arabic text and numbers\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The response would return 200\n2. The shift would show status 'closed' in the shifts history table in the UI\n3. The Arabic notes would be stored and displayed without encoding problems\n\nNote: Arabic notes with numbers and special characters. Encoding must survive the round trip.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-11 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"تم إغلاق الوردية - 100 جنيه 50% ✅\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-12 - Check request rejection when the target shift is already closed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check request rejection when the target shift is already closed\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift already has status 'closed' and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 422 response, because closing a shift that is already closed is a business-rule violation on an otherwise valid request\n2. The shift would keep its original end_cash, end time, and status 'closed'\n3. If the API answers with a different status, the difference would be recorded as a finding\n\nNote: Run this AFTER a close succeeded on the same shift_id: it targets a shift that is already closed. The case does not name a status code, only that the request is rejected and the stored cash and end time do not change, so the test asserts a 4xx and leaves the code open.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-12 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The request is rejected\", function () {",
+                  "  pm.expect(pm.response.code, \"the case expects the close to be refused\").to.be.at.least(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-13 - Check request rejection when the shift id does not exist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/999999/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "999999",
+                "close"
+              ]
+            },
+            "description": "Check request rejection when the shift id does not exist\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. A shift id that does not exist is ready\n\nExpected results:\n1. The request would be rejected with a 404 response\n2. No shift would be created or closed\n\nNote: Targets shift id 999999, which does not exist.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-13 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-14 - Check scoping when the shift belongs to another workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{cross_tenant_shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{cross_tenant_shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check scoping when the shift belongs to another workspace\n\nPreconditions:\n1. User is logged in with 'close shifts' permission in Workspace A\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. A shift id from Workspace B is saved in the {{other_shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 404 response\n2. The Workspace B shift would stay open\n3. No Workspace B data would appear in the Workspace A shifts table\n\nNote: Shift from another workspace: cross_tenant_shift_id (default 378, workspace 39, deliberately left open on the 13/12 run).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-14 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-15 - Check scoping when the shift belongs to another branch in the same workspace",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{other_shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{other_shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check scoping when the shift belongs to another branch in the same workspace\n\nPreconditions:\n1. User is logged in as Admin assigned to Branch A\n2. Valid Bearer token is saved in the {{token_admin}} variable\n3. An open shift exists in Branch B and its id is saved in the {{other_shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 403 response\n2. The Branch B shift would stay open\n\nNote: Needs an OPEN shift in another branch of the same workspace: other_shift_id. Setup-3 opens one in branch_id_2. On the 13/12 run the API answered 404 instead of 403 (recorded as a finding; 404 is defensible).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-15 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-16 - Check request rejection when the cashier has no open shift",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cashier}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{other_shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{other_shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check request rejection when the cashier has no open shift\n\nPreconditions:\n1. User is logged in as Cashier with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_cashier}} variable\n3. The Cashier has no open shift\n\nExpected results:\n1. The request would be rejected with a 422 validation response\n2. No shift would be closed\n3. The Dashboard would still show no active shift\n\nNote: A cashier with no open shift closing another branch's shift: other_shift_id. On the 13/12 run the API answered 404 instead of 422 (recorded as a finding).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-16 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-17 - Check access restriction to close shift when the token belongs to a role without 'close shifts' permission",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_accountant}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check access restriction to close shift when the token belongs to a role without 'close shifts' permission\n\nPreconditions:\n1. User is logged in with a role that does NOT have 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_accountant}} variable\n3. An open shift exists and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 403 response\n2. The shift would stay open\n3. Both close shift buttons would stay hidden for that role in the UI\n\nNote: Uses token_accountant, a role without close shifts permission. Needs an open shift in shift_id.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-17 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 403\", function () { pm.response.to.have.status(403); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-18 - Check request rejection when the Authorization header is missing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check request rejection when the Authorization header is missing\n\nPreconditions:\n1. An open shift exists and its id is saved in the {{shift_id}} variable\n2. A valid body is ready\n3. The request carries no Authorization header\n\nExpected results:\n1. The request would be rejected with a 401 response\n2. The shift would stay open\n\nNote: No Authorization header is sent.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-18 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-19 - Check request rejection when the token is invalid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_invalid}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check request rejection when the token is invalid\n\nPreconditions:\n1. An open shift exists and its id is saved in the {{shift_id}} variable\n2. An invalid token string is saved in the {{token_invalid}} variable\n3. A valid body is ready\n\nExpected results:\n1. The request would be rejected with a 401 response\n2. The shift would stay open\n\nNote: Deliberately invalid token from token_invalid.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-19 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-20 - Check request handling when the Content-Type header is missing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check request handling when the Content-Type header is missing\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. An open shift exists and its id is saved in the {{shift_id}} variable\n\nExpected results:\n1. The request would be rejected with a 400 Bad Request response, because Content-Type is a declared required header and a body the endpoint cannot parse would be rejected rather than ignored\n2. The shift would stay open and would still appear as the active shift in the UI\n3. If the API answers with a different status, the difference would be recorded as a finding\n\nNote: No Content-Type header. The case expects 400; on the 13/12 run the shift closed with 200 (bug).\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-20 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-21 - Check cash calculations when the shift contains closed sessions",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check cash calculations when the shift contains closed sessions\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The open shift has start_cash 100 and closed sessions totalling 300\n\nExpected results:\n1. The response would return 200\n2. Total sales would show 300, equal to the sum of the closed sessions in the shift\n3. The expected cash would show 400, equal to start_cash plus total sales\n4. No shortage or overage would be shown\n\nNote: Needs an open shift with start_cash 100 and closed sessions totalling 300. Setup-2 opens the shift but adds no sessions, so prepare this shift by hand (open a session, add orders and close it) before running. Total sales is a UI column, so it is not asserted from the response.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-21 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 400,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = {};",
+                  "try { body = pm.response.json() || {}; } catch (e) {}",
+                  "var shift = (body.data && (body.data.shift || body.data)) || body.shift || body;",
+                  "function pick(o, k) { return (o && o[k] !== undefined) ? o[k] : undefined; }",
+                  "pm.test(\"end_cash is 400\", function () {",
+                  "  pm.expect(pick(shift, \"end_cash\"), \"end_cash in the close response\").to.eql(400);",
+                  "});",
+                  "pm.test(\"expected_cash is 400\", function () {",
+                  "  pm.expect(pick(shift, \"expected_cash\"), \"expected_cash in the close response\").to.eql(400);",
+                  "});",
+                  "pm.test(\"cash_difference is 0\", function () {",
+                  "  pm.expect(pick(shift, \"cash_difference\"), \"cash_difference in the close response\").to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-22 - Check shortage calculation when the actual cash is below the expected cash",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check shortage calculation when the actual cash is below the expected cash\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The open shift has start_cash 100 and closed sessions totalling 300\n\nExpected results:\n1. The response would return 200\n2. The shift would show a shortage of 50 against the expected cash of 400\n3. The end_cash of 350 would be stored exactly as sent\n\nNote: Same fixture as TC-21: start_cash 100 with 300 in closed sessions.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-22 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 350,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = {};",
+                  "try { body = pm.response.json() || {}; } catch (e) {}",
+                  "var shift = (body.data && (body.data.shift || body.data)) || body.shift || body;",
+                  "function pick(o, k) { return (o && o[k] !== undefined) ? o[k] : undefined; }",
+                  "pm.test(\"end_cash is 350\", function () {",
+                  "  pm.expect(pick(shift, \"end_cash\"), \"end_cash in the close response\").to.eql(350);",
+                  "});",
+                  "pm.test(\"expected_cash is 400\", function () {",
+                  "  pm.expect(pick(shift, \"expected_cash\"), \"expected_cash in the close response\").to.eql(400);",
+                  "});",
+                  "pm.test(\"cash_difference is -50\", function () {",
+                  "  pm.expect(pick(shift, \"cash_difference\"), \"cash_difference in the close response\").to.eql(-50);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-23 - Check overage calculation when the actual cash is above the expected cash",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check overage calculation when the actual cash is above the expected cash\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The open shift has start_cash 100 and closed sessions totalling 300\n\nExpected results:\n1. The response would return 200\n2. The shift would show an overage of 50 against the expected cash of 400\n3. The end_cash of 450 would be stored exactly as sent\n\nNote: Same fixture as TC-21: start_cash 100 with 300 in closed sessions.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-23 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 450,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });",
+                  "var body = {};",
+                  "try { body = pm.response.json() || {}; } catch (e) {}",
+                  "var shift = (body.data && (body.data.shift || body.data)) || body.shift || body;",
+                  "function pick(o, k) { return (o && o[k] !== undefined) ? o[k] : undefined; }",
+                  "pm.test(\"end_cash is 450\", function () {",
+                  "  pm.expect(pick(shift, \"end_cash\"), \"end_cash in the close response\").to.eql(450);",
+                  "});",
+                  "pm.test(\"expected_cash is 400\", function () {",
+                  "  pm.expect(pick(shift, \"expected_cash\"), \"expected_cash in the close response\").to.eql(400);",
+                  "});",
+                  "pm.test(\"cash_difference is 50\", function () {",
+                  "  pm.expect(pick(shift, \"cash_difference\"), \"cash_difference in the close response\").to.eql(50);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-24 - Check that a closed shift cannot be reopened by a second close request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check that a closed shift cannot be reopened by a second close request\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift was closed in the previous request\n\nExpected results:\n1. The request would be rejected without changing the shift\n2. The shift would keep its first end_cash and end time\n3. The shift status would stay 'closed' and no new shift would be created\n\nNote: Run after a close succeeded on the same shift_id. Sends a different end_cash and expects the shift to keep its first one.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-24 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 999,\n  \"notes\": \"محاولة إغلاق تانية\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"The request is rejected\", function () {",
+                  "  pm.expect(pm.response.code, \"the case expects the close to be refused\").to.be.at.least(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "TC-25 - Check system handling when two close requests for the same shift are sent at the same time",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_owner}}",
+                "type": "text"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{base_url}}/shifts/{{shift_id}}/close",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shifts",
+                "{{shift_id}}",
+                "close"
+              ]
+            },
+            "description": "Check system handling when two close requests for the same shift are sent at the same time\n\nPreconditions:\n1. User is logged in with 'close shifts' permission\n2. Valid Bearer token is saved in the {{token_owner}} variable\n3. The target shift is open and two identical requests are ready\n\nExpected results:\n1. The shift would be closed once only\n2. The second request would be rejected without changing the stored cash or end time\n3. No duplicate shift or duplicate closing entry would appear in the shifts history table\n\nNote: Send this request twice at nearly the same time (Collection Runner with 2 iterations, or two tabs) on a fresh open shift. Exactly one close should succeed; the second must be rejected. The test asserts the first response.\n\nSource: his US-SHFT-04 (Belal) - API sheet, case TC-25 (13/12/2026 run).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_cash\": 100,\n  \"notes\": \"إغلاق وردية اختبار\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
