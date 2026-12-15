@@ -90,9 +90,9 @@ Some flows depend on site state: a session cannot be opened without an open shif
 | Belal Ashour | Auth, Employees, Shifts | Manual, Automation, API |
 | Abd-Elrahman Bahaa | Dashboard, Sessions, API | Manual, Automation, API |
 | Yousef Diaa | Products, Notifications | Manual, Automation, API |
-| Rawda | Shifts, Orders, Sessions | Manual, Automation, API |
+| Rawda Ayman| Shifts, Orders, Sessions | Manual, Automation, API |
 
-Supervisor: Eng. Basl.
+Supervisor: Eng. Basil.
 
 ## Notes
 
