@@ -1,0 +1,22 @@
+==============================================================
+E2E RUN REPORT
+Build       : pos-project 2026-12-15 (merged team project: one BaseTest, one page object per page, one class per scenario)
+Finished at : 2026-12-15 17:45:54
+Scenarios   : 1 total, 1 passed, 0 failed
+Steps       : 8 total, 8 passed, 0 failed
+==============================================================
+
+--------------------------------------------------------------
+1. PASSED  tests.ShiftSessionFlowTest.cashierOpensShiftSellsAndClosesIt   (31.9 s)
+   8 steps, 8 passed, 0 failed
+--------------------------------------------------------------
+ 1. PASS  Admin signs in and creates the cashier this run uses
+ 2. PASS  The cashier signs in and opens a shift with 50 in the drawer
+ 3. PASS  Open a session on a free table
+ 4. PASS  Add an item, remove it again, then add it back for the sale
+ 5. PASS  Pay and close the session
+ 6. PASS  Close the shift with the counted cash
+ 7. PASS  The admin puts the stock back and deletes the cashier this run created
+ 8. PASS  Logout
+
+==============================================================
